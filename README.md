@@ -1,25 +1,49 @@
-# Virtual Utility Logistically Correcting All Nonsense
+# Vulcan — Virtual Utility Logistically Correcting All Nonsense
 
-https://claude.ai/share/52fe513a-07f2-4f31-847a-28849b6ee779
-can you open this kink and give me a quick brief on what it is about
+Vulcan's web workspace is a lightweight front-end preview built with TanStack Start, React, and CSS. The orb is animated with CSS; it does not use a WebGL particle engine, capture your screen, or run a local AI model. The chat is currently a local UI demo, not a connected AI assistant.
 
-This project was built with [Lovable](https://lovable.dev).
+## Run the web app locally
 
-## Build with Lovable
+1. Install Node.js (LTS) and Git. Bun is optional.
+2. Clone this repository and enter its folder:
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/82efd817-fd2c-4514-9b26-1c70ce501d9c).
+   ```sh
+   git clone https://github.com/EYSTREEM15/virtual-utility-logistically-correcting-all-n.git
+   cd virtual-utility-logistically-correcting-all-n
+   ```
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+3. Install dependencies:
 
-## Development
+   ```sh
+   npm install
+   ```
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+   Or, if you use Bun:
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+   ```sh
+   bun install
+   ```
+
+4. Start the development server:
+
+   ```sh
+   npm run dev
+   ```
+
+5. Open the local URL printed by Vite (typically `http://localhost:5173`). To check a production build, run `npm run build`.
+
+## Desktop status
+
+This repository does not currently include an Electron or Tauri shell, desktop launcher, or installer. The web development server is not a desktop application. A desktop edition would need a separate wrapper, operating-system packaging, permission review, and testing. The web-only chat interface does not automatically add chat to a future desktop edition.
+
+## Performance and screen vision
+
+The orb uses CSS gradients and transforms and is intended to be much lighter than a local vision model or a continuously rendered WebGL scene. The screen-vision toggle is only a UI explanation: this preview does not request screen-capture permission or analyze screenshots. For the NVIDIA GeForce GT 710 shown in the project reference, keep local screen-vision models disabled until tested on the actual machine; 2 GB dedicated VRAM can be limiting, and latency depends on model, CPU, drivers, and memory.
+
+## Discord and Gmail
+
+Neither service is connected yet. Real integrations require OAuth/API configuration and a secure server-side implementation. Keep bot tokens, OAuth credentials, and refresh tokens out of browser code; request minimum permissions; give users a way to revoke access; and ask for confirmation before Vulcan sends messages or emails. Do not paste credentials into chat or commit them to Git.
+
+## Publishing
+
+Use Lovable's publish/deploy workflow or configure a hosting provider that supports TanStack Start/SSR. Before publishing, connect a real AI backend if desired, put credentials in the host's secret manager, implement authentication and rate limits as appropriate, and set privacy/security disclosures accurately. The current chat demo does not transmit messages to a model.
