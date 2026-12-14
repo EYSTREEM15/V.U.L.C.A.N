@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, RotateCcw, Sun } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, RotateCcw, Send, Sun } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,6 +42,7 @@ declare global {
 function VulcanConsole() {
   const [status, setStatus] = useState<"IDLE" | "SLEEPING" | "OFFLINE">("IDLE");
   const [minimized, setMinimized] = useState(false);
+  const [input, setInput] = useState("");
   const [caption, setCaption] = useState("");
   const [conversation, setConversation] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
@@ -120,6 +121,7 @@ function VulcanConsole() {
     if (!cleanText) return;
     if (status === "SLEEPING" || status === "OFFLINE") setStatus("IDLE");
     setConversation((current) => [...current, { role: "user", content: cleanText }]);
+    setInput("");
     setCaption("");
     try {
       const response = await fetch("/api/chat", {
@@ -140,6 +142,11 @@ function VulcanConsole() {
     }
   };
   sendMessageRef.current = sendMessage;
+
+  const submitMessage = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void sendMessage(input);
+  };
 
   const toggleListening = () => {
     const recognition = recognitionRef.current;
@@ -327,6 +334,19 @@ function VulcanConsole() {
         <section className="voice-caption" aria-live="polite">
           <p>{caption}</p>
         </section>
+      )}
+      {!minimized && (
+        <form className="assistant-composer" onSubmit={submitMessage}>
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            placeholder="Type to Vulcan if your microphone isn't working"
+            aria-label="Type a message to Vulcan"
+          />
+          <button type="submit" aria-label="Send message" disabled={!input.trim()}>
+            <Send size={16} aria-hidden="true" />
+          </button>
+        </form>
       )}
     </main>
   );

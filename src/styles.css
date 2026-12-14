@@ -406,7 +406,7 @@
   position: absolute;
   z-index: 4;
   left: 50%;
-  bottom: 5.3%;
+  bottom: calc(3.2% + 48px);
   width: min(650px, calc(100% - 48px));
   transform: translateX(-50%);
   color: #c8cedb;
@@ -586,4 +586,64 @@
   border-color: rgb(238 201 132 / 82%);
   color: #ffdba0;
   box-shadow: 0 0 14px rgb(214 171 99 / 18%);
+}
+
+.assistant-composer {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 3.2%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  width: min(560px, calc(100% - 48px));
+  height: 42px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border: 1px solid rgb(165 179 215 / 28%);
+  border-radius: 6px;
+  background: rgb(5 8 15 / 86%);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(12px);
+}
+
+.assistant-composer input {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0 12px;
+  background: transparent;
+  color: #dde4f1;
+  font: inherit;
+  font-size: 12px;
+}
+
+.assistant-composer input::placeholder {
+  color: #8791a5;
+}
+
+.assistant-composer button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid rgb(165 179 215 / 18%);
+  background: transparent;
+  color: #cfd7e8;
+  cursor: pointer;
+}
+
+.assistant-composer button:disabled {
+  color: #687286;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .assistant-composer {
+    bottom: 2.5%;
+    width: calc(100% - 28px);
+    height: 38px;
+  }
+
+  .voice-caption {
+    bottom: calc(2.5% + 42px);
+  }
 }
