@@ -1,6 +1,6 @@
 # Vulcan — Virtual Utility Logistically Correcting All Nonsense
 
-Vulcan is a web application built with TanStack Start, React, and CSS. Its interface is intentionally centered on the holographic orb, with a microphone control for user-initiated voice conversation, a small text input as a voice fallback, and the existing orb controls. It does not show weather, Gmail, Calendar, or screen-sharing buttons or panels, and Vulcan does not speak unless responding to a user request.
+Vulcan is a web application built with TanStack Start, React, and CSS. Its interface is intentionally centered on the holographic orb, with a microphone control for user-initiated voice conversation, a small text input as a voice fallback, and the existing orb controls. It gives one short greeting when opened, then stays quiet until the user asks something. It does not show weather, Gmail, Calendar, or screen-sharing buttons or panels.
 
 The repository includes backend routes for AI chat, weather, Gmail, and Google Calendar. Gmail and Calendar actions are not currently exposed as voice commands in the interface, and the screen-sharing interface is not currently present. Do not treat those endpoints as user-ready features until they are configured, connected to the voice assistant, and tested. There is no Discord integration or desktop application.
 

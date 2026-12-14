@@ -50,10 +50,28 @@ function VulcanConsole() {
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const sendMessageRef = useRef<((text: string) => Promise<void>) | null>(null);
+  const greetedRef = useRef(false);
   const listeningRef = useRef(listening);
   const statusRef = useRef(status);
   listeningRef.current = listening;
   statusRef.current = status;
+
+  useEffect(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+
+    const hour = new Date().getHours();
+    const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}. Vulcan is online and ready when you are.`;
+    setCaption(greeting);
+
+    if ("speechSynthesis" in window) {
+      const utterance = new SpeechSynthesisUtterance(greeting);
+      utterance.lang = "en-GB";
+      utterance.rate = 0.96;
+      utterance.pitch = 0.94;
+      window.speechSynthesis.speak(utterance);
+    }
+  }, []);
 
   useEffect(() => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
