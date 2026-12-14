@@ -1,6 +1,8 @@
 # Vulcan — Virtual Utility Logistically Correcting All Nonsense
 
-Vulcan is a web application built with TanStack Start, React, and CSS. Its web UI includes browser voice input/output, an AI chat endpoint, screen sharing for AI analysis, weather, Gmail, and Google Calendar API routes. AI and Google services require the environment configuration below. The orb is CSS animated; there is no Discord integration or desktop application.
+Vulcan is a web application built with TanStack Start, React, and CSS. Its interface is intentionally centered on the holographic orb, with a microphone control for user-initiated voice conversation and the existing orb controls. It does not show a chat box, weather, Gmail, Calendar, or screen-sharing buttons, and Vulcan does not speak unless responding to a user request.
+
+The repository includes backend routes for AI chat, weather, Gmail, and Google Calendar. Gmail and Calendar actions are not currently exposed as voice commands in the interface, and the screen-sharing interface is not currently present. Do not treat those endpoints as user-ready features until they are configured, connected to the voice assistant, and tested. There is no Discord integration or desktop application.
 
 ## Run locally
 
@@ -42,10 +44,8 @@ Gmail supports listing/searching messages, creating drafts, sending messages aft
 
 ## Browser capabilities and privacy
 
-- Voice recognition and speech output are browser features; support and permissions vary by browser. Start listening with the microphone control and say “Hey Vulcan.”
-- Screen sharing is opt-in each time. A shared frame is sent to the configured AI gateway for analysis and is not stored by Vulcan.
-- Weather uses Open-Meteo and browser location permission; if location is unavailable, the app uses London as a fallback.
-- Gmail and Calendar data are accessed only after Google OAuth consent. Revoke access from your Google Account when no longer needed.
+- Voice recognition and speech output are browser features; support and permissions vary by browser. Press the microphone control to start listening, speak a request, and press it again to stop. Vulcan does not start speaking on page load.
+- Weather, Gmail, and Calendar backend routes require configuration and are not currently surfaced in the interface or connected to voice commands.
 
 ## Publishing
 

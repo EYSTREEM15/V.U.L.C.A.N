@@ -1,24 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  CalendarDays,
-  Camera,
-  Check,
-  CloudSun,
-  Mail,
-  Maximize2,
-  Mic,
-  MicOff,
-  Minimize2,
-  Moon,
-  Power,
-  RotateCcw,
-  Send,
-  Sun,
-  Volume2,
-  VolumeX,
-  X,
-} from "lucide-react";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, RotateCcw, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -60,82 +42,17 @@ declare global {
 function VulcanConsole() {
   const [status, setStatus] = useState<"IDLE" | "SLEEPING" | "OFFLINE">("IDLE");
   const [minimized, setMinimized] = useState(false);
-  const [input, setInput] = useState("");
-  const [caption, setCaption] = useState("Online. I'm listening.");
+  const [caption, setCaption] = useState("");
   const [conversation, setConversation] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
   >([]);
   const [listening, setListening] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [capturing, setCapturing] = useState(false);
-  const [gmailConnected, setGmailConnected] = useState(false);
-  const [gmailOpen, setGmailOpen] = useState(false);
-  const [gmailQuery, setGmailQuery] = useState("");
-  const [gmailMessages, setGmailMessages] = useState<
-    Array<{
-      id: string;
-      snippet?: string;
-      payload?: { headers?: Array<{ name: string; value: string }> };
-    }>
-  >([]);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [calendarEvents, setCalendarEvents] = useState<
-    Array<{
-      id: string;
-      summary?: string;
-      start?: { dateTime?: string; date?: string };
-      end?: { dateTime?: string; date?: string };
-    }>
-  >([]);
-  const [weather, setWeather] = useState<{
-    temperature?: number;
-    code?: number;
-    wind?: number;
-  } | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
-  const sendMessageRef = useRef<((text: string, image?: string) => Promise<void>) | null>(null);
+  const sendMessageRef = useRef<((text: string) => Promise<void>) | null>(null);
   const listeningRef = useRef(listening);
   const statusRef = useRef(status);
   listeningRef.current = listening;
   statusRef.current = status;
-
-  useEffect(() => {
-    fetch("/api/gmail")
-      .then((response) => response.status === 200)
-      .then(setGmailConnected)
-      .catch(() => setGmailConnected(false));
-
-    const loadWeather = async (latitude: number, longitude: number) => {
-      try {
-        const response = await fetch(`/api/weather?lat=${latitude}&lon=${longitude}`);
-        if (!response.ok) return;
-        const data = (await response.json()) as {
-          current?: { temperature_2m?: number; weather_code?: number; wind_speed_10m?: number };
-        };
-        setWeather({
-          ...(data.current?.temperature_2m !== undefined
-            ? { temperature: data.current.temperature_2m }
-            : {}),
-          ...(data.current?.weather_code !== undefined ? { code: data.current.weather_code } : {}),
-          ...(data.current?.wind_speed_10m !== undefined
-            ? { wind: data.current.wind_speed_10m }
-            : {}),
-        });
-      } catch {
-        setWeather(null);
-      }
-    };
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => void loadWeather(coords.latitude, coords.longitude),
-        () => void loadWeather(51.5074, -0.1278),
-        { maximumAge: 300000 },
-      );
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("gmail") === "connected") setGmailConnected(true);
-  }, []);
 
   useEffect(() => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -190,7 +107,7 @@ function VulcanConsole() {
   }, []);
 
   const speak = (text: string) => {
-    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 1;
@@ -198,21 +115,17 @@ function VulcanConsole() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const sendMessage = async (text: string, image?: string) => {
+  const sendMessage = async (text: string) => {
     const cleanText = text.trim();
-    if (!cleanText && !image) return;
+    if (!cleanText) return;
     if (status === "SLEEPING" || status === "OFFLINE") setStatus("IDLE");
-    setConversation((current) => [
-      ...current,
-      { role: "user", content: cleanText || "Please analyze this screen." },
-    ]);
-    setCaption(cleanText || "Analyzing the shared screen...");
-    setInput("");
+    setConversation((current) => [...current, { role: "user", content: cleanText }]);
+    setCaption("");
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: cleanText, image, history: conversation }),
+        body: JSON.stringify({ message: cleanText, history: conversation }),
       });
       const data = (await response.json()) as { reply?: string; error?: string };
       const reply = data.reply || data.error || "I could not complete that request.";
@@ -252,119 +165,6 @@ function VulcanConsole() {
     }
   };
 
-  const captureScreen = async () => {
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      setCaption("Screen capture is not supported in this browser.");
-      return;
-    }
-    setCapturing(true);
-    let stream: MediaStream | null = null;
-    try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-      const video = document.createElement("video");
-      video.srcObject = stream;
-      await video.play();
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.min(video.videoWidth, 1280);
-      canvas.height = Math.min(video.videoHeight, 720);
-      const context = canvas.getContext("2d");
-      context?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image = canvas.toDataURL("image/jpeg", 0.72);
-      await sendMessage(
-        "Describe this shared screen and identify anything that needs attention.",
-        image,
-      );
-    } catch {
-      setCaption("Screen sharing was cancelled or denied.");
-    } finally {
-      stream?.getTracks().forEach((track) => track.stop());
-      setCapturing(false);
-    }
-  };
-
-  const submitMessage = (event: FormEvent) => {
-    event.preventDefault();
-    void sendMessage(input);
-  };
-
-  const loadGmail = async () => {
-    if (!gmailConnected) {
-      window.location.href = "/api/google-auth";
-      return;
-    }
-    const response = await fetch(
-      `/api/gmail?action=messages&q=${encodeURIComponent(gmailQuery)}&max=10`,
-    );
-    if (!response.ok) return;
-    const data = (await response.json()) as { messages?: typeof gmailMessages };
-    setGmailMessages(data.messages || []);
-  };
-
-  const loadCalendar = async () => {
-    if (!gmailConnected) {
-      window.location.href = "/api/google-auth";
-      return;
-    }
-    const response = await fetch("/api/calendar");
-    if (!response.ok) {
-      setCaption("Could not load Google Calendar events.");
-      return;
-    }
-    const data = (await response.json()) as { events?: typeof calendarEvents };
-    setCalendarEvents(data.events || []);
-    setCalendarOpen(true);
-  };
-
-  const createCalendarEvent = async () => {
-    const summary = window.prompt("Event title");
-    if (!summary) return;
-    const start = window.prompt("Start date and time (ISO 8601, e.g. 2026-12-15T10:00:00-05:00)");
-    if (!start) return;
-    const end = window.prompt("End date and time (ISO 8601)");
-    if (!end) return;
-    if (!window.confirm(`Create "${summary}" in your Google Calendar?`)) return;
-    const response = await fetch("/api/calendar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ summary, start, end, confirm: true }),
-    });
-    setCaption(
-      response.ok ? `Calendar event created: ${summary}.` : "Could not create the calendar event.",
-    );
-    if (response.ok) void loadCalendar();
-  };
-
-  const gmailDraft = async () => {
-    const to = window.prompt("Recipient email");
-    if (!to) return;
-    const subject = window.prompt("Subject");
-    if (!subject) return;
-    const body = window.prompt("Draft message");
-    if (body === null) return;
-    const response = await fetch("/api/gmail", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "draft", to, subject, body }),
-    });
-    setCaption(response.ok ? "Gmail draft created." : "Could not create the Gmail draft.");
-  };
-
-  const gmailSend = async () => {
-    const to = window.prompt("Recipient email");
-    if (!to) return;
-    const subject = window.prompt("Subject");
-    if (!subject) return;
-    const body = window.prompt("Message");
-    if (body === null) return;
-    if (!window.confirm(`Send this email to ${to}?`)) return;
-    const response = await fetch("/api/gmail", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "send", to, subject, body, confirmed: true }),
-    });
-    setCaption(response.ok ? `Email sent to ${to}.` : "Could not send the email.");
-  };
-
   return (
     <main
       className={`vulcan-console ${minimized ? "is-minimized" : ""} ${status !== "IDLE" ? "is-standby" : ""}`}
@@ -400,29 +200,6 @@ function VulcanConsole() {
             <MicOff size={15} aria-hidden="true" />
           ) : (
             <Mic size={15} aria-hidden="true" />
-          )}
-        </button>
-        <button
-          type="button"
-          aria-label={capturing ? "Cancel screen sharing" : "Share and analyze screen"}
-          title="Screen vision"
-          onClick={() => void captureScreen()}
-          className={capturing ? "is-active" : ""}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
-        >
-          <Camera size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label={voiceEnabled ? "Mute Vulcan voice" : "Enable Vulcan voice"}
-          title={voiceEnabled ? "Mute voice" : "Enable voice"}
-          onClick={() => setVoiceEnabled((value) => !value)}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
-        >
-          {voiceEnabled ? (
-            <Volume2 size={15} aria-hidden="true" />
-          ) : (
-            <VolumeX size={15} aria-hidden="true" />
           )}
         </button>
         <button
@@ -546,142 +323,10 @@ function VulcanConsole() {
         )}
       </section>
 
-      {!minimized && (
-        <section className="assistant-dock" aria-label="Vulcan assistant">
-          <div className="live-status" aria-label="Live service status">
-            <button type="button" onClick={() => void loadGmail()} title="Open Gmail">
-              {gmailConnected ? <Check size={12} /> : <Mail size={12} />}
-              Gmail {gmailConnected ? "Connected" : "Setup"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGmailOpen((value) => !value)}
-              title="Gmail actions"
-            >
-              <Mail size={12} /> Actions
-            </button>
-            <button type="button" onClick={() => void loadCalendar()} title="Google Calendar">
-              <CalendarDays size={12} /> Calendar
-            </button>
-            {weather && (
-              <button
-                type="button"
-                onClick={() => sendMessage("Give me the current weather summary.")}
-                title="Live weather"
-              >
-                <CloudSun size={12} /> {Math.round(weather.temperature ?? 0)} C
-              </button>
-            )}
-          </div>
-
-          <div className="voice-caption" aria-live="polite">
-            {conversation.length > 0 && (
-              <p className="caption-user">
-                {conversation[conversation.length - 1]?.role === "user" ? "You: " : "Vulcan: "}
-                {conversation[conversation.length - 1]?.content}
-              </p>
-            )}
-            <p>{caption}</p>
-          </div>
-
-          <form className="assistant-input" onSubmit={submitMessage}>
-            <input
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder='Ask Vulcan, or say "Hey Vulcan"...'
-              aria-label="Message Vulcan"
-            />
-            <button type="submit" aria-label="Send message" title="Send">
-              <Send size={15} />
-            </button>
-          </form>
+      {!minimized && caption && (
+        <section className="voice-caption" aria-live="polite">
+          <p>{caption}</p>
         </section>
-      )}
-
-      {gmailOpen && (
-        <aside className="gmail-panel" aria-label="Gmail actions">
-          <div className="gmail-panel-head">
-            <strong>
-              <Mail size={14} /> Gmail
-            </strong>
-            <button
-              type="button"
-              onClick={() => setGmailOpen(false)}
-              aria-label="Close Gmail actions"
-            >
-              <X size={15} />
-            </button>
-          </div>
-          <div className="gmail-actions">
-            <button type="button" onClick={() => void loadGmail()}>
-              {gmailConnected ? "Refresh inbox" : "Connect Gmail"}
-            </button>
-            <button type="button" onClick={() => void gmailDraft()} disabled={!gmailConnected}>
-              Create draft
-            </button>
-            <button type="button" onClick={() => void gmailSend()} disabled={!gmailConnected}>
-              Send email
-            </button>
-          </div>
-          <input
-            value={gmailQuery}
-            onChange={(event) => setGmailQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") void loadGmail();
-            }}
-            placeholder="Search Gmail"
-            aria-label="Search Gmail"
-          />
-          <div className="gmail-messages">
-            {gmailMessages.map((message) => {
-              const headers = message.payload?.headers || [];
-              const subject =
-                headers.find((header) => header.name.toLowerCase() === "subject")?.value ||
-                "(No subject)";
-              const from =
-                headers.find((header) => header.name.toLowerCase() === "from")?.value || "";
-              return (
-                <article key={message.id}>
-                  <strong>{subject}</strong>
-                  <span>{from}</span>
-                </article>
-              );
-            })}
-          </div>
-        </aside>
-      )}
-      {calendarOpen && (
-        <aside className="gmail-panel calendar-panel" aria-label="Google Calendar events">
-          <div className="gmail-panel-head">
-            <strong>
-              <CalendarDays size={14} /> Calendar
-            </strong>
-            <button
-              type="button"
-              onClick={() => setCalendarOpen(false)}
-              aria-label="Close calendar"
-            >
-              <X size={15} />
-            </button>
-          </div>
-          <div className="gmail-actions">
-            <button type="button" onClick={() => void loadCalendar()}>
-              Refresh events
-            </button>
-            <button type="button" onClick={() => void createCalendarEvent()}>
-              Create event
-            </button>
-          </div>
-          <div className="gmail-messages">
-            {calendarEvents.map((event) => (
-              <article key={event.id}>
-                <strong>{event.summary || "(Untitled event)"}</strong>
-                <span>{event.start?.dateTime || event.start?.date || "Time not set"}</span>
-              </article>
-            ))}
-            {calendarEvents.length === 0 && <span>No upcoming events returned.</span>}
-          </div>
-        </aside>
       )}
     </main>
   );
