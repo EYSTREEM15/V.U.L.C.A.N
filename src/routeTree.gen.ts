@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiCalendarRouteImport } from './routes/api/calendar'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiGmailRouteImport } from './routes/api/gmail'
+import { Route as ApiGoogleAuthRouteImport } from './routes/api/google-auth'
+import { Route as ApiGoogleCallbackRouteImport } from './routes/api/google-callback'
+import { Route as ApiWeatherRouteImport } from './routes/api/weather'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCalendarRoute = ApiCalendarRouteImport.update({
+  id: '/api/calendar',
+  path: '/api/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGmailRoute = ApiGmailRouteImport.update({
+  id: '/api/gmail',
+  path: '/api/gmail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleAuthRoute = ApiGoogleAuthRouteImport.update({
+  id: '/api/google-auth',
+  path: '/api/google-auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGoogleCallbackRoute = ApiGoogleCallbackRouteImport.update({
+  id: '/api/google-callback',
+  path: '/api/google-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWeatherRoute = ApiWeatherRouteImport.update({
+  id: '/api/weather',
+  path: '/api/weather',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/calendar': typeof ApiCalendarRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/gmail': typeof ApiGmailRoute
+  '/api/google-auth': typeof ApiGoogleAuthRoute
+  '/api/google-callback': typeof ApiGoogleCallbackRoute
+  '/api/weather': typeof ApiWeatherRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/calendar': typeof ApiCalendarRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/gmail': typeof ApiGmailRoute
+  '/api/google-auth': typeof ApiGoogleAuthRoute
+  '/api/google-callback': typeof ApiGoogleCallbackRoute
+  '/api/weather': typeof ApiWeatherRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/calendar': typeof ApiCalendarRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/gmail': typeof ApiGmailRoute
+  '/api/google-auth': typeof ApiGoogleAuthRoute
+  '/api/google-callback': typeof ApiGoogleCallbackRoute
+  '/api/weather': typeof ApiWeatherRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/calendar'
+    | '/api/chat'
+    | '/api/gmail'
+    | '/api/google-auth'
+    | '/api/google-callback'
+    | '/api/weather'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/calendar'
+    | '/api/chat'
+    | '/api/gmail'
+    | '/api/google-auth'
+    | '/api/google-callback'
+    | '/api/weather'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/calendar'
+    | '/api/chat'
+    | '/api/gmail'
+    | '/api/google-auth'
+    | '/api/google-callback'
+    | '/api/weather'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiCalendarRoute: typeof ApiCalendarRoute
+  ApiChatRoute: typeof ApiChatRoute
+  ApiGmailRoute: typeof ApiGmailRoute
+  ApiGoogleAuthRoute: typeof ApiGoogleAuthRoute
+  ApiGoogleCallbackRoute: typeof ApiGoogleCallbackRoute
+  ApiWeatherRoute: typeof ApiWeatherRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/calendar': {
+      id: '/api/calendar'
+      path: '/api/calendar'
+      fullPath: '/api/calendar'
+      preLoaderRoute: typeof ApiCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gmail': {
+      id: '/api/gmail'
+      path: '/api/gmail'
+      fullPath: '/api/gmail'
+      preLoaderRoute: typeof ApiGmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-auth': {
+      id: '/api/google-auth'
+      path: '/api/google-auth'
+      fullPath: '/api/google-auth'
+      preLoaderRoute: typeof ApiGoogleAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google-callback': {
+      id: '/api/google-callback'
+      path: '/api/google-callback'
+      fullPath: '/api/google-callback'
+      preLoaderRoute: typeof ApiGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/weather': {
+      id: '/api/weather'
+      path: '/api/weather'
+      fullPath: '/api/weather'
+      preLoaderRoute: typeof ApiWeatherRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiCalendarRoute: ApiCalendarRoute,
+  ApiChatRoute: ApiChatRoute,
+  ApiGmailRoute: ApiGmailRoute,
+  ApiGoogleAuthRoute: ApiGoogleAuthRoute,
+  ApiGoogleCallbackRoute: ApiGoogleCallbackRoute,
+  ApiWeatherRoute: ApiWeatherRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
