@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, RotateCcw, Send, Sun } from "lucide-react";
+import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, Send, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { HolographicCanvas } from "../components/holographic-canvas";
+
+type VulcanMode = "IDLE" | "LISTENING" | "SPEAKING" | "SLEEP" | "SHUTDOWN";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,7 +43,7 @@ declare global {
 }
 
 function VulcanConsole() {
-  const [status, setStatus] = useState<"IDLE" | "SLEEPING" | "OFFLINE">("IDLE");
+  const [mode, setMode] = useState<VulcanMode>("IDLE");
   const [minimized, setMinimized] = useState(false);
   const [input, setInput] = useState("");
   const [caption, setCaption] = useState("");
@@ -52,26 +55,9 @@ function VulcanConsole() {
   const sendMessageRef = useRef<((text: string) => Promise<void>) | null>(null);
   const greetedRef = useRef(false);
   const listeningRef = useRef(listening);
-  const statusRef = useRef(status);
+  const modeRef = useRef(mode);
   listeningRef.current = listening;
-  statusRef.current = status;
-
-  useEffect(() => {
-    if (greetedRef.current) return;
-    greetedRef.current = true;
-
-    const hour = new Date().getHours();
-    const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}. Vulcan is online and ready when you are.`;
-    setCaption(greeting);
-
-    if ("speechSynthesis" in window) {
-      const utterance = new SpeechSynthesisUtterance(greeting);
-      utterance.lang = "en-GB";
-      utterance.rate = 0.96;
-      utterance.pitch = 0.94;
-      window.speechSynthesis.speak(utterance);
-    }
-  }, []);
+  modeRef.current = mode;
 
   useEffect(() => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -97,25 +83,26 @@ function VulcanConsole() {
       if (wakeMatch) {
         listeningRef.current = true;
         setListening(true);
-        statusRef.current = "IDLE";
-        setStatus("IDLE");
+        setMode("LISTENING");
         const command = wakeMatch[1]?.trim();
         if (command) void sendMessageRef.current?.(command);
-      } else if (listeningRef.current) {
+      } else if (modeRef.current === "LISTENING" || listeningRef.current) {
         void sendMessageRef.current?.(finalText);
       }
     };
     recognition.onerror = () => {
       listeningRef.current = false;
       setListening(false);
+      setMode("IDLE");
     };
     recognition.onend = () => {
-      if (listeningRef.current && statusRef.current === "IDLE") {
+      if (listeningRef.current && modeRef.current === "LISTENING") {
         try {
           recognition.start();
         } catch {
           listeningRef.current = false;
           setListening(false);
+          setMode("IDLE");
         }
       }
     };
@@ -125,19 +112,36 @@ function VulcanConsole() {
     };
   }, []);
 
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) return;
+  const speak = (text: string, greeting = false) => {
+    if (!("speechSynthesis" in window)) {
+      setMode("IDLE");
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1;
-    utterance.pitch = 0.95;
+    utterance.lang = "en-GB";
+    utterance.rate = greeting ? 0.96 : 1;
+    utterance.pitch = 0.94;
+    utterance.onstart = () => setMode("SPEAKING");
+    utterance.onend = () => setMode("IDLE");
+    utterance.onerror = () => setMode("IDLE");
     window.speechSynthesis.speak(utterance);
   };
+
+  useEffect(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+
+    const hour = new Date().getHours();
+    const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}. Vulcan is online and ready when you are.`;
+    setCaption(greeting);
+    speak(greeting, true);
+  }, []);
 
   const sendMessage = async (text: string) => {
     const cleanText = text.trim();
     if (!cleanText) return;
-    if (status === "SLEEPING" || status === "OFFLINE") setStatus("IDLE");
+    if (modeRef.current === "SLEEP" || modeRef.current === "SHUTDOWN") setMode("IDLE");
     setConversation((current) => [...current, { role: "user", content: cleanText }]);
     setInput("");
     setCaption("");
@@ -176,6 +180,7 @@ function VulcanConsole() {
       listeningRef.current = false;
       recognition.stop();
       setListening(false);
+      setMode("IDLE");
       setCaption("Voice listening paused.");
       return;
     }
@@ -183,43 +188,42 @@ function VulcanConsole() {
       recognition.start();
       listeningRef.current = true;
       setListening(true);
+      setMode("LISTENING");
       setCaption('Listening. Say "Hey Vulcan".');
     } catch {
       listeningRef.current = false;
       setListening(false);
+      setMode("IDLE");
     }
   };
 
   return (
     <main
-      className={`vulcan-console ${minimized ? "is-minimized" : ""} ${status !== "IDLE" ? "is-standby" : ""}`}
+      className={`vulcan-console console-stage state-${mode.toLowerCase()}${minimized ? " state-minimized" : ""}`}
     >
-      <div className="space-stars" aria-hidden="true" />
-      <div className="space-glow" aria-hidden="true" />
-      <div className="floor-horizon" aria-hidden="true" />
-      <div className="floor-grid" aria-hidden="true" />
-      <div className="screen-frame" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
+      <HolographicCanvas mode={mode} minimized={minimized} />
+      <div className="scanline-overlay" aria-hidden="true" />
 
-      <div className="system-status" aria-live="polite">
-        {status}
-      </div>
+      <button
+        className="status-indicator"
+        type="button"
+        onClick={toggleListening}
+        title="Toggle voice listening"
+        aria-live="polite"
+      >
+        {mode}
+      </button>
       <header className="vulcan-heading">
         <h1>V.U.L.C.A.N.</h1>
         <p>VIRTUAL UTILITY LOGISTICALLY CORRECTING ALL NONSENSE</p>
       </header>
-      <nav className="system-controls" aria-label="Vulcan controls">
+      <nav className="window-controls" aria-label="Console window controls">
         <button
+          className={`ctrl-btn icon-btn ${listening ? "is-active" : ""}`}
           type="button"
           aria-label={listening ? "Stop voice listening" : "Start voice listening"}
           title={listening ? "Stop listening" : "Listen"}
           onClick={toggleListening}
-          className={listening ? "is-active" : ""}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
         >
           {listening ? (
             <MicOff size={15} aria-hidden="true" />
@@ -228,11 +232,11 @@ function VulcanConsole() {
           )}
         </button>
         <button
+          className={`ctrl-btn icon-btn ${minimized ? "is-active" : ""}`}
           type="button"
           aria-label={minimized ? "Restore Vulcan orb" : "Minimize Vulcan orb"}
           title={minimized ? "Restore" : "Minimize"}
           onClick={() => setMinimized((value) => !value)}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
         >
           {minimized ? (
             <Maximize2 size={15} aria-hidden="true" />
@@ -241,112 +245,50 @@ function VulcanConsole() {
           )}
         </button>
         <button
+          className={`ctrl-btn icon-btn ${mode === "SLEEP" ? "is-active" : ""}`}
           type="button"
-          aria-label={status === "SLEEPING" ? "Wake Vulcan" : "Put Vulcan to sleep"}
-          title={status === "SLEEPING" ? "Wake" : "Sleep"}
-          onClick={() => setStatus((value) => (value === "SLEEPING" ? "IDLE" : "SLEEPING"))}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
+          aria-label={mode === "SLEEP" ? "Wake Vulcan" : "Put Vulcan to sleep"}
+          title={mode === "SLEEP" ? "Wake" : "Sleep"}
+          onClick={() => {
+            if (modeRef.current === "SLEEP") {
+              setMode("IDLE");
+              return;
+            }
+            listeningRef.current = false;
+            recognitionRef.current?.stop();
+            setListening(false);
+            window.speechSynthesis?.cancel();
+            setMode("SLEEP");
+          }}
         >
-          {status === "SLEEPING" ? (
+          {mode === "SLEEP" ? (
             <Sun size={15} aria-hidden="true" />
           ) : (
             <Moon size={15} aria-hidden="true" />
           )}
         </button>
         <button
+          className={`ctrl-btn icon-btn ${mode === "SHUTDOWN" ? "is-active" : ""}`}
           type="button"
-          aria-label={status === "OFFLINE" ? "Restart Vulcan" : "Shut down Vulcan"}
-          title={status === "OFFLINE" ? "Restart" : "Shut down"}
-          onClick={() => setStatus((value) => (value === "OFFLINE" ? "IDLE" : "OFFLINE"))}
-          style={{ display: "grid", placeItems: "center", width: 31, height: 28, padding: 0 }}
+          aria-label="Shut down Vulcan"
+          title="Shut down"
+          onClick={() => {
+            listeningRef.current = false;
+            recognitionRef.current?.stop();
+            setListening(false);
+            window.speechSynthesis?.cancel();
+            setMode("SHUTDOWN");
+          }}
         >
-          {status === "OFFLINE" ? (
-            <RotateCcw size={15} aria-hidden="true" />
-          ) : (
-            <Power size={15} aria-hidden="true" />
-          )}
+          <Power size={15} aria-hidden="true" />
         </button>
       </nav>
-
-      <section className="orb-space" aria-label="Vulcan's holographic orb">
-        <div className="orb-aura" />
-        <div className="orbit orbit-outer" />
-        <div className="orbit orbit-cross" />
-        <div className="orbit orbit-inner" />
-        <div className="hologram-orb">
-          <div className="orb-lattice" />
-          <div className="energy-loop loop-a" />
-          <div className="energy-loop loop-b" />
-          <div className="energy-loop loop-c" />
-          <div className="energy-loop loop-d" />
-          <div className="orb-center" />
-          <div className="orb-sheen" />
-          <div className="orb-stars" />
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: "11%",
-              borderRadius: "50%",
-              opacity: 0.78,
-              background:
-                "repeating-conic-gradient(from 2deg at 50% 50%, transparent 0deg 5deg, rgb(225 235 255 / 27%) 5.2deg 5.6deg, transparent 6deg 11deg)",
-              maskImage:
-                "radial-gradient(ellipse, transparent 0 29%, #000 33% 68%, transparent 75%)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: "14%",
-              border: "1px solid rgb(232 240 255 / 35%)",
-              borderRadius: "50%",
-              transform: "rotateX(68deg) rotateZ(18deg)",
-              boxShadow: "0 0 8px rgb(202 222 255 / 28%)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: "9% 22%",
-              border: "1px solid rgb(220 231 255 / 29%)",
-              borderRadius: "50%",
-              transform: "rotateY(64deg) rotateZ(-24deg)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: "5%",
-              borderRadius: "50%",
-              opacity: 0.65,
-              background:
-                "radial-gradient(ellipse at 29% 27%, rgb(255 255 255 / 52%) 0 1px, transparent 3px), radial-gradient(ellipse at 72% 34%, rgb(220 233 255 / 70%) 0 1px, transparent 3px), radial-gradient(ellipse at 35% 70%, rgb(255 255 255 / 72%) 0 1px, transparent 3px), radial-gradient(ellipse at 63% 62%, rgb(205 224 255 / 72%) 0 1px, transparent 3px), radial-gradient(ellipse at 49% 18%, rgb(255 255 255 / 72%) 0 1px, transparent 3px)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: "-10%",
-              borderRadius: "50%",
-              background:
-                "conic-gradient(from 40deg, transparent 0deg, rgb(224 237 255 / 32%) 25deg, transparent 40deg, transparent 105deg, rgb(232 241 255 / 27%) 132deg, transparent 150deg, transparent 245deg, rgb(220 234 255 / 25%) 268deg, transparent 290deg)",
-              maskImage:
-                "radial-gradient(ellipse, transparent 0 58%, #000 61% 66%, transparent 70%)",
-            }}
-          />
-        </div>
-        <div className="orb-floor-reflection" />
-        {status !== "IDLE" && (
-          <div className="orb-state-message">
-            {status === "SLEEPING" ? "VULCAN IN STANDBY" : "VULCAN OFFLINE"}
-          </div>
-        )}
-      </section>
+      <div className="screen-frame" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
 
       {!minimized && caption && (
         <section className="voice-caption" aria-live="polite">
@@ -365,6 +307,23 @@ function VulcanConsole() {
             <Send size={16} aria-hidden="true" />
           </button>
         </form>
+      )}
+
+      <div className="minimized-bar">
+        <span className="minimized-dot" />
+        <span className="minimized-label">V.U.L.C.A.N. // MINIMIZED</span>
+        <button className="ctrl-btn" type="button" onClick={() => setMinimized(false)}>
+          Restore
+        </button>
+      </div>
+
+      {mode === "SHUTDOWN" && (
+        <div className="shutdown-overlay">
+          <div className="shutdown-status">V.U.L.C.A.N. CORE OFFLINE</div>
+          <button className="boot-btn" type="button" onClick={() => setMode("IDLE")}>
+            BOOT SYSTEM
+          </button>
+        </div>
       )}
     </main>
   );

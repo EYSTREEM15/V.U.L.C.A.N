@@ -1,6 +1,6 @@
 # Vulcan — Virtual Utility Logistically Correcting All Nonsense
 
-Vulcan is a web application built with TanStack Start, React, and CSS. Its interface is intentionally centered on the holographic orb, with a microphone control for user-initiated voice conversation, a small text input as a voice fallback, and the existing orb controls. It gives one short greeting when opened, then stays quiet until the user asks something. It does not show weather, Gmail, Calendar, or screen-sharing buttons or panels.
+Vulcan is a web application built with TanStack Start and React. Its interface is a full-screen holographic console with a detailed Canvas 2D orb, status indicator, microphone and window controls, and a text input as a voice fallback. It gives one short greeting when opened, then stays quiet until the user asks something. It does not show weather, Gmail, Calendar, or screen-sharing buttons or panels.
 
 The repository includes backend routes for AI chat, weather, Gmail, and Google Calendar. Gmail and Calendar actions are not currently exposed as voice commands in the interface, and the screen-sharing interface is not currently present. Do not treat those endpoints as user-ready features until they are configured, connected to the voice assistant, and tested. There is no Discord integration or desktop application.
 
@@ -44,7 +44,7 @@ Gmail supports listing/searching messages, creating drafts, sending messages aft
 
 ## Browser capabilities and privacy
 
-- Voice recognition and speech output are browser features; support and permissions vary by browser. Press the microphone control to start listening, speak a request, and press it again to stop. Vulcan does not start speaking on page load.
+- Voice recognition and speech output are browser features; support and permissions vary by browser. Vulcan gives one brief opening greeting, then stays quiet until asked. Press the microphone control to start listening, speak a request, and press it again to stop.
 - Weather, Gmail, and Calendar backend routes require configuration and are not currently surfaced in the interface or connected to voice commands.
 
 ## Publishing

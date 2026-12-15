@@ -636,6 +636,318 @@
   cursor: not-allowed;
 }
 
+/* Canvas-based holographic console layout. */
+.console-stage {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 44%, #101521 0%, #090c14 48%, #05070b 100%);
+  transition: filter 0.7s ease;
+}
+
+.holo-canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scanline-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgb(140 175 225 / 2.8%) 3px,
+    rgb(0 0 0 / 8%) 4px
+  );
+}
+
+.status-indicator {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  z-index: 10;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a5b2c2;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.4s ease;
+}
+
+.status-indicator:hover {
+  color: #fff;
+}
+
+.vulcan-heading {
+  top: 24px;
+  z-index: 10;
+  width: max-content;
+  max-width: 62vw;
+  pointer-events: none;
+}
+
+.vulcan-heading h1 {
+  color: #f0f4f8;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  padding-left: 0.35em;
+  text-shadow: 0 0 18px rgb(210 230 255 / 28%);
+}
+
+.vulcan-heading p {
+  margin-top: 7px;
+  color: #7d8b9c;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.13em;
+}
+
+.window-controls {
+  position: absolute;
+  z-index: 10;
+  top: 22px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 3px;
+  background: rgb(14 18 26 / 75%);
+  color: #d8e1eb;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.12s ease;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+}
+
+.ctrl-btn:hover {
+  border-color: rgb(255 255 255 / 34%);
+  background: rgb(28 36 52 / 88%);
+  color: #fff;
+}
+
+.ctrl-btn:active {
+  transform: translateY(1px);
+}
+
+.ctrl-btn.is-active {
+  border-color: rgb(200 224 255 / 50%);
+  background: rgb(45 58 82 / 85%);
+  color: #fff;
+}
+
+.screen-frame {
+  z-index: 5;
+  inset: 8px;
+  border-color: rgb(180 193 225 / 9%);
+}
+
+.voice-caption {
+  z-index: 10;
+  bottom: 9.5%;
+  color: #d4dce8;
+  text-align: center;
+}
+
+.assistant-composer {
+  z-index: 10;
+  bottom: 2.3%;
+  height: 42px;
+  background: rgb(11 15 23 / 88%);
+  border-color: rgb(255 255 255 / 18%);
+  border-radius: 4px;
+}
+
+.assistant-composer input {
+  user-select: text;
+}
+
+.minimized-bar {
+  position: absolute;
+  z-index: 20;
+  bottom: 28px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 18px;
+  transform: translateX(-50%) translateY(20px);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 4px;
+  background: rgb(11 15 23 / 88%);
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.state-minimized .minimized-bar {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.minimized-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cfe3ff;
+  box-shadow: 0 0 10px rgb(207 227 255 / 80%);
+}
+
+.minimized-label {
+  color: #c8d4e3;
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+}
+
+.state-minimized .voice-caption,
+.state-minimized .assistant-composer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shutdown-overlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: rgb(4 6 10 / 94%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.state-shutdown .shutdown-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shutdown-status {
+  color: #8793a4;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+}
+
+.boot-btn {
+  padding: 11px 24px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 3px;
+  background: rgb(15 20 30 / 90%);
+  color: #e6edf5;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.boot-btn:hover {
+  border-color: rgb(215 232 255 / 55%);
+  background: rgb(30 40 58 / 95%);
+  box-shadow: 0 0 24px rgb(180 210 255 / 16%);
+}
+
+@media (max-width: 900px) {
+  .vulcan-heading h1 {
+    font-size: 15px;
+    letter-spacing: 0.28em;
+  }
+}
+
+@media (max-width: 680px) {
+  .status-indicator {
+    top: 18px;
+    left: 18px;
+    font-size: 11.5px;
+  }
+
+  .window-controls {
+    top: 14px;
+    right: 16px;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 28px;
+  }
+
+  .vulcan-heading {
+    top: 58px;
+    width: 92vw;
+    max-width: none;
+    white-space: normal;
+  }
+
+  .vulcan-heading h1 {
+    font-size: 14px;
+  }
+
+  .vulcan-heading p {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+
+  .voice-caption {
+    bottom: 10%;
+    width: calc(100% - 32px);
+    font-size: 11px;
+  }
+
+  .assistant-composer {
+    bottom: 3%;
+    width: calc(100% - 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minimized-bar,
+  .shutdown-overlay,
+  .ctrl-btn {
+    transition-duration: 0.01ms;
+  }
+}
+
 @media (max-width: 700px) {
   .assistant-composer {
     bottom: 2.5%;
