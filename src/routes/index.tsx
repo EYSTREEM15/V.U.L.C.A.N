@@ -1,9 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Maximize2, Mic, MicOff, Minimize2, Moon, Power, Send, Sun } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Eye, Maximize2, Minimize2, Moon, Power, Send, Sun, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { HolographicCanvas } from "../components/holographic-canvas";
 
 type VulcanMode = "IDLE" | "LISTENING" | "SPEAKING" | "SLEEP" | "SHUTDOWN";
+type PendingAction =
+  | { type: "send"; to: string; subject: string; body: string }
+  | { type: "reply"; to: string; subject: string; body: string; messageId: string }
+  | { type: "calendar"; summary: string; start: string; end: string; description?: string };
+type ChatResponse = {
+  reply?: string;
+  error?: string;
+  openGmail?: boolean;
+  connectGoogle?: boolean;
+  confirmation?: PendingAction;
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -47,12 +58,16 @@ function VulcanConsole() {
   const [minimized, setMinimized] = useState(false);
   const [input, setInput] = useState("");
   const [caption, setCaption] = useState("");
+  const [muted, setMuted] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [actionLink, setActionLink] = useState<"gmail" | "google" | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
   const [conversation, setConversation] = useState<
     Array<{ role: "user" | "assistant"; content: string }>
   >([]);
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
-  const sendMessageRef = useRef<((text: string) => Promise<void>) | null>(null);
+  const sendMessageRef = useRef<((text: string, image?: string) => Promise<void>) | null>(null);
   const greetedRef = useRef(false);
   const listeningRef = useRef(listening);
   const modeRef = useRef(mode);
@@ -112,21 +127,24 @@ function VulcanConsole() {
     };
   }, []);
 
-  const speak = (text: string, greeting = false) => {
-    if (!("speechSynthesis" in window)) {
-      setMode("IDLE");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GB";
-    utterance.rate = greeting ? 0.96 : 1;
-    utterance.pitch = 0.94;
-    utterance.onstart = () => setMode("SPEAKING");
-    utterance.onend = () => setMode("IDLE");
-    utterance.onerror = () => setMode("IDLE");
-    window.speechSynthesis.speak(utterance);
-  };
+  const speak = useCallback(
+    (text: string, greeting = false) => {
+      if (muted || !("speechSynthesis" in window)) {
+        setMode("IDLE");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-GB";
+      utterance.rate = greeting ? 0.96 : 1;
+      utterance.pitch = 0.94;
+      utterance.onstart = () => setMode("SPEAKING");
+      utterance.onend = () => setMode("IDLE");
+      utterance.onerror = () => setMode("IDLE");
+      window.speechSynthesis.speak(utterance);
+    },
+    [muted],
+  );
 
   useEffect(() => {
     if (greetedRef.current) return;
@@ -141,9 +159,9 @@ function VulcanConsole() {
           : "Good evening. Everything is ready. What would you like to work on?";
     setCaption(greeting);
     speak(greeting, true);
-  }, []);
+  }, [speak]);
 
-  const sendMessage = async (text: string) => {
+  const sendMessage = async (text: string, image?: string) => {
     const cleanText = text.trim();
     if (!cleanText) return;
     if (modeRef.current === "SLEEP" || modeRef.current === "SHUTDOWN") setMode("IDLE");
@@ -154,10 +172,18 @@ function VulcanConsole() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: cleanText, history: conversation }),
+        body: JSON.stringify({
+          message: cleanText,
+          history: conversation,
+          localDateTime: new Date().toLocaleString(),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          ...(image ? { image } : {}),
+        }),
       });
-      const data = (await response.json()) as { reply?: string; error?: string };
+      const data = (await response.json()) as ChatResponse;
       const reply = data.reply || data.error || "I could not complete that request.";
+      setPendingAction(data.confirmation || null);
+      setActionLink(data.openGmail ? "gmail" : data.connectGoogle ? "google" : null);
       setConversation((current) => [...current, { role: "assistant", content: reply }]);
       setCaption(reply);
       speak(reply);
@@ -173,6 +199,77 @@ function VulcanConsole() {
   const submitMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void sendMessage(input);
+  };
+
+  const captureScreen = async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setCaption("Screen capture is not supported in this browser.");
+      return;
+    }
+    let stream: MediaStream | undefined;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const video = document.createElement("video");
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
+      const maxDimension = 1440;
+      const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not prepare the screen capture.");
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      await sendMessageRef.current?.(
+        "Describe what you see on my screen and help with what I asked.",
+        canvas.toDataURL("image/jpeg", 0.78),
+      );
+    } catch (error) {
+      setCaption(
+        error instanceof Error ? error.message : "Screen capture was cancelled or failed.",
+      );
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
+    }
+  };
+
+  const confirmAction = async () => {
+    if (!pendingAction || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const isCalendar = pendingAction.type === "calendar";
+      const requestBody =
+        pendingAction.type === "calendar"
+          ? {
+              summary: pendingAction.summary,
+              start: pendingAction.start,
+              end: pendingAction.end,
+              description: pendingAction.description,
+              confirm: true,
+            }
+          : { ...pendingAction, action: pendingAction.type, confirmed: true };
+      const response = await fetch(isCalendar ? "/api/calendar" : "/api/gmail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || "That action could not be completed.");
+      const reply = isCalendar
+        ? "The event has been added to your calendar."
+        : "The email has been sent.";
+      setCaption(reply);
+      setConversation((current) => [...current, { role: "assistant", content: reply }]);
+      speak(reply);
+      setPendingAction(null);
+    } catch (error) {
+      const reply = error instanceof Error ? error.message : "That action could not be completed.";
+      setCaption(reply);
+      speak(reply);
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const toggleListening = () => {
@@ -223,19 +320,6 @@ function VulcanConsole() {
         <p>VIRTUAL UTILITY LOGISTICALLY CORRECTING ALL NONSENSE</p>
       </header>
       <nav className="window-controls" aria-label="Console window controls">
-        <button
-          className={`ctrl-btn icon-btn ${listening ? "is-active" : ""}`}
-          type="button"
-          aria-label={listening ? "Stop voice listening" : "Start voice listening"}
-          title={listening ? "Stop listening" : "Listen"}
-          onClick={toggleListening}
-        >
-          {listening ? (
-            <MicOff size={15} aria-hidden="true" />
-          ) : (
-            <Mic size={15} aria-hidden="true" />
-          )}
-        </button>
         <button
           className={`ctrl-btn icon-btn ${minimized ? "is-active" : ""}`}
           type="button"
@@ -288,6 +372,34 @@ function VulcanConsole() {
           <Power size={15} aria-hidden="true" />
         </button>
       </nav>
+      <nav className="auxiliary-controls" aria-label="Screen and audio controls">
+        <button
+          className="ctrl-btn auxiliary-btn"
+          type="button"
+          onClick={() => void captureScreen()}
+        >
+          <Eye size={14} aria-hidden="true" />
+          Screen vision
+        </button>
+        <button
+          className={`ctrl-btn auxiliary-btn ${muted ? "is-active" : ""}`}
+          type="button"
+          aria-label={muted ? "Unmute Vulcan" : "Mute Vulcan"}
+          onClick={() => {
+            setMuted((current) => {
+              if (!current) window.speechSynthesis?.cancel();
+              return !current;
+            });
+          }}
+        >
+          {muted ? (
+            <VolumeX size={14} aria-hidden="true" />
+          ) : (
+            <Volume2 size={14} aria-hidden="true" />
+          )}
+          {muted ? "Unmute" : "Mute"}
+        </button>
+      </nav>
       <div className="screen-frame" aria-hidden="true">
         <i />
         <i />
@@ -298,6 +410,43 @@ function VulcanConsole() {
       {!minimized && caption && (
         <section className="voice-caption" aria-live="polite">
           <p>{caption}</p>
+          {actionLink === "gmail" && (
+            <a href="https://mail.google.com/" target="_blank" rel="noreferrer">
+              Open Gmail
+            </a>
+          )}
+          {actionLink === "google" && <a href="/api/google-auth">Connect Google</a>}
+          {pendingAction && (
+            <div className="pending-action" aria-label="Review requested action">
+              {pendingAction.type === "calendar" ? (
+                <>
+                  <strong>{pendingAction.summary}</strong>
+                  <span>
+                    {pendingAction.start} – {pendingAction.end}
+                  </span>
+                  {pendingAction.description && <span>{pendingAction.description}</span>}
+                </>
+              ) : (
+                <>
+                  <strong>To: {pendingAction.to}</strong>
+                  <span>Subject: {pendingAction.subject}</span>
+                  <p>{pendingAction.body}</p>
+                </>
+              )}
+              <div className="pending-action-buttons">
+                <button type="button" onClick={() => void confirmAction()} disabled={actionBusy}>
+                  {actionBusy
+                    ? "Working…"
+                    : pendingAction.type === "calendar"
+                      ? "Confirm & add"
+                      : "Confirm & send"}
+                </button>
+                <button type="button" onClick={() => setPendingAction(null)} disabled={actionBusy}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
       {!minimized && (

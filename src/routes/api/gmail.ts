@@ -28,6 +28,22 @@ function gmailUrl(path: string) {
   return `https://gmail.googleapis.com/gmail/v1/users/me/${path}`;
 }
 
+function getHeader(headers: Array<{ name: string; value: string }> | undefined, name: string) {
+  return headers?.find((header) => header.name.toLowerCase() === name.toLowerCase())?.value || "";
+}
+
+function getEmailAddress(value: string) {
+  const angleAddress = value.match(/<([^<>]+)>/)?.[1];
+  return (angleAddress || value).trim();
+}
+
+function encodeRawMessage(raw: string) {
+  return btoa(unescape(encodeURIComponent(raw)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
 export const Route = createFileRoute("/api/gmail")({
   server: {
     handlers: {
@@ -80,7 +96,7 @@ export const Route = createFileRoute("/api/gmail")({
           return Response.json({ error: "Gmail authorization expired." }, { status: 401 });
 
         const body = (await request.json()) as {
-          action?: "send" | "draft" | "modify" | "trash";
+          action?: "send" | "reply" | "draft" | "modify" | "trash";
           to?: string;
           subject?: string;
           body?: string;
@@ -91,52 +107,100 @@ export const Route = createFileRoute("/api/gmail")({
         };
         const action = body.action;
 
-        if (action === "draft" || action === "send") {
-          if (action === "send" && body.confirmed !== true) {
+        if (action === "draft" || action === "send" || action === "reply") {
+          if ((action === "send" || action === "reply") && body.confirmed !== true) {
             return Response.json(
-              { error: "Email sending requires explicit confirmation." },
+              { error: "Sending email requires explicit confirmation." },
               { status: 400 },
             );
           }
+          if ((body.body?.length || 0) > 100_000) {
+            return Response.json(
+              { error: "Email body exceeds the allowed length." },
+              { status: 400 },
+            );
+          }
+          let to = body.to?.trim() || "";
+          let subject = body.subject?.trim() || "";
+          let threadId: string | undefined;
+          const replyHeaders: string[] = [];
+
+          if (action === "reply") {
+            if (!body.messageId) {
+              return Response.json(
+                { error: "A message ID is required to reply." },
+                { status: 400 },
+              );
+            }
+            const originalResponse = await fetch(
+              gmailUrl(`messages/${encodeURIComponent(body.messageId)}?format=full`),
+              { headers: { Authorization: `Bearer ${tokens.access_token}` } },
+            );
+            if (!originalResponse.ok) {
+              return Response.json(
+                { error: "Could not load the message to reply to." },
+                { status: 502 },
+              );
+            }
+            const original = (await originalResponse.json()) as {
+              threadId?: string;
+              payload?: { headers?: Array<{ name: string; value: string }> };
+            };
+            const originalHeaders = original.payload?.headers;
+            to = getEmailAddress(
+              getHeader(originalHeaders, "Reply-To") || getHeader(originalHeaders, "From"),
+            );
+            const originalSubject = getHeader(originalHeaders, "Subject");
+            subject = /^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`;
+            threadId = original.threadId;
+            const originalMessageId = getHeader(originalHeaders, "Message-ID").match(
+              /^<[^<>\r\n]+>$/,
+            )?.[0];
+            const references = getHeader(originalHeaders, "References").match(/<[^<>\s]+>/g) || [];
+            if (originalMessageId) replyHeaders.push(`In-Reply-To: ${originalMessageId}`);
+            if (references.length > 0 || originalMessageId) {
+              replyHeaders.push(
+                `References: ${[...references, originalMessageId].filter(Boolean).join(" ")}`,
+              );
+            }
+          }
+
           if (
-            !body.to ||
-            !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(body.to) ||
-            !body.subject ||
-            /[\r\n]/.test(body.subject) ||
-            body.subject.length > 200 ||
-            (body.body?.length || 0) > 100_000
+            !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to) ||
+            !subject ||
+            /[\r\n]/.test(subject) ||
+            subject.length > 200
           ) {
             return Response.json(
-              {
-                error: "Enter a valid recipient and subject. Subject and body length limits apply.",
-              },
+              { error: "Enter a valid recipient and subject. Subject length limits apply." },
               { status: 400 },
             );
           }
           const raw = [
-            `To: ${body.to}`,
-            `Subject: ${body.subject}`,
+            `To: ${to}`,
+            `Subject: ${subject}`,
             "Content-Type: text/plain; charset=utf-8",
+            ...replyHeaders,
             "",
             body.body || "",
           ].join("\r\n");
-          const encoded = btoa(unescape(encodeURIComponent(raw)))
-            .replace(/\+/g, "-")
-            .replace(/\//g, "_")
-            .replace(/=+$/, "");
-          const response = await fetch(gmailUrl(action === "send" ? "messages/send" : "drafts"), {
+          const encoded = encodeRawMessage(raw);
+          const isSend = action === "send" || action === "reply";
+          const response = await fetch(gmailUrl(isSend ? "messages/send" : "drafts"), {
             method: "POST",
             headers: {
               Authorization: `Bearer ${tokens.access_token}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify(
-              action === "send" ? { raw: encoded } : { message: { raw: encoded } },
+              isSend
+                ? { raw: encoded, ...(threadId ? { threadId } : {}) }
+                : { message: { raw: encoded } },
             ),
           });
           if (!response.ok)
             return Response.json({ error: `Gmail ${action} failed.` }, { status: 502 });
-          return Response.json({ ok: true, result: await response.json() });
+          return Response.json({ ok: true, to, subject, result: await response.json() });
         }
 
         if ((action === "modify" || action === "trash") && body.messageId) {

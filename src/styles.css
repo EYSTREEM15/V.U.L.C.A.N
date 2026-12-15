@@ -725,6 +725,22 @@
   gap: 6px;
 }
 
+.auxiliary-controls {
+  position: absolute;
+  z-index: 10;
+  top: 62px;
+  right: 26px;
+  display: flex;
+  gap: 6px;
+}
+
+.auxiliary-btn {
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 11px;
+}
+
 .ctrl-btn {
   display: inline-flex;
   align-items: center;
@@ -779,6 +795,59 @@
   bottom: 9.5%;
   color: #d4dce8;
   text-align: center;
+}
+
+.voice-caption a {
+  display: inline-block;
+  margin: 8px 5px 0;
+  color: #b9d8ff;
+  text-underline-offset: 3px;
+}
+
+.pending-action {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(520px, 100%);
+  max-height: 30vh;
+  margin: 12px auto 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid rgb(190 211 245 / 24%);
+  border-radius: 4px;
+  background: rgb(7 11 19 / 91%);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pending-action strong {
+  color: #f0f4fa;
+}
+
+.pending-action p {
+  margin: 0;
+  color: #c1ccdc;
+}
+
+.pending-action-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.pending-action-buttons button {
+  padding: 6px 10px;
+  border: 1px solid rgb(190 211 245 / 32%);
+  border-radius: 3px;
+  background: rgb(26 37 56 / 90%);
+  color: #e6edf7;
+  cursor: pointer;
+}
+
+.pending-action-buttons button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .assistant-composer {
@@ -907,13 +976,25 @@
     gap: 4px;
   }
 
+  .auxiliary-controls {
+    top: 50px;
+    right: 16px;
+    gap: 4px;
+  }
+
+  .auxiliary-btn {
+    min-height: 25px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
   .icon-btn {
     width: 30px;
     height: 28px;
   }
 
   .vulcan-heading {
-    top: 58px;
+    top: 84px;
     width: 92vw;
     max-width: none;
     white-space: normal;
@@ -929,7 +1010,7 @@
   }
 
   .voice-caption {
-    bottom: 10%;
+    bottom: 13%;
     width: calc(100% - 32px);
     font-size: 11px;
   }
@@ -956,6 +1037,10 @@
   }
 
   .voice-caption {
-    bottom: calc(2.5% + 42px);
+    bottom: calc(2.5% + 50px);
+  }
+
+  .pending-action {
+    max-height: 24vh;
   }
 }
