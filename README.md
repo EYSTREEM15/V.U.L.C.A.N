@@ -40,7 +40,7 @@ GOOGLE_SESSION_SECRET
 
 `GOOGLE_REDIRECT_URI` must exactly match the authorized callback URL. Generate a strong `GOOGLE_SESSION_SECRET` (for example, `openssl rand -hex 32`). Vulcan uses OAuth state validation and an encrypted, HttpOnly cookie for Google tokens. The requested Google scopes include Gmail modify access and Calendar access. Google may require OAuth consent-screen configuration or verification before public use.
 
-Gmail supports listing/searching messages, creating drafts, sending messages after confirmation, and API routes for label changes and moving messages to trash. Calendar routes support listing upcoming events and creating confirmed events. Gmail sending and destructive actions require explicit confirmation in the API request.
+When you connect, Google lets you choose which account to authorize; select the new Gmail account and approve the requested permissions. Vulcan can search and read messages, check unread inbox messages when asked, and prepare email sends or replies for your confirmation. Calendar routes support listing upcoming events and creating confirmed events. Gmail sending and destructive actions require explicit confirmation in the API request. Vulcan checks for unread messages when you ask; background or push notifications are not configured.
 
 ## Browser capabilities and privacy
 

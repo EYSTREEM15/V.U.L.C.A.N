@@ -21,12 +21,13 @@ export const Route = createFileRoute("/api/google-auth")({
           redirect_uri: redirectUri,
           response_type: "code",
           access_type: "offline",
-          prompt: "consent",
+          prompt: "select_account consent",
           state,
           scope: [
             "openid",
             "email",
             "https://www.googleapis.com/auth/gmail.modify",
+            "https://www.googleapis.com/auth/gmail.send",
             "https://www.googleapis.com/auth/calendar",
           ].join(" "),
         });
