@@ -133,7 +133,12 @@ function VulcanConsole() {
     greetedRef.current = true;
 
     const hour = new Date().getHours();
-    const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}. Vulcan is online and ready when you are.`;
+    const greeting =
+      hour < 12
+        ? "Good morning. Systems are ready. What shall we tackle?"
+        : hour < 18
+          ? "Good afternoon. I'm ready when you are. What can I take off your hands?"
+          : "Good evening. Everything is ready. What would you like to work on?";
     setCaption(greeting);
     speak(greeting, true);
   }, []);
