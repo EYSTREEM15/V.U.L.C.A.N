@@ -725,22 +725,6 @@
   gap: 6px;
 }
 
-.auxiliary-controls {
-  position: absolute;
-  z-index: 10;
-  top: 62px;
-  right: 26px;
-  display: flex;
-  gap: 6px;
-}
-
-.auxiliary-btn {
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 9px;
-  font-size: 11px;
-}
-
 .ctrl-btn {
   display: inline-flex;
   align-items: center;
@@ -974,18 +958,6 @@
     top: 14px;
     right: 16px;
     gap: 4px;
-  }
-
-  .auxiliary-controls {
-    top: 50px;
-    right: 16px;
-    gap: 4px;
-  }
-
-  .auxiliary-btn {
-    min-height: 25px;
-    padding: 0 6px;
-    font-size: 9px;
   }
 
   .icon-btn {

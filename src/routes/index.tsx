@@ -1,5 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Eye, Maximize2, Minimize2, Moon, Power, Send, Sun, Volume2, VolumeX } from "lucide-react";
+import {
+  Camera,
+  Maximize2,
+  Mic,
+  MicOff,
+  Minimize2,
+  Moon,
+  Power,
+  Send,
+  Sun,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { HolographicCanvas } from "../components/holographic-canvas";
 
@@ -321,6 +333,46 @@ function VulcanConsole() {
       </header>
       <nav className="window-controls" aria-label="Console window controls">
         <button
+          className={`ctrl-btn icon-btn ${listening ? "is-active" : ""}`}
+          type="button"
+          aria-label={listening ? "Stop voice listening" : "Start voice listening"}
+          title={listening ? "Stop listening" : "Listen"}
+          onClick={toggleListening}
+        >
+          {listening ? (
+            <MicOff size={15} aria-hidden="true" />
+          ) : (
+            <Mic size={15} aria-hidden="true" />
+          )}
+        </button>
+        <button
+          className="ctrl-btn icon-btn"
+          type="button"
+          aria-label="Screen vision"
+          title="Screen vision"
+          onClick={() => void captureScreen()}
+        >
+          <Camera size={15} aria-hidden="true" />
+        </button>
+        <button
+          className={`ctrl-btn icon-btn ${muted ? "is-active" : ""}`}
+          type="button"
+          aria-label={muted ? "Unmute Vulcan" : "Mute Vulcan"}
+          title={muted ? "Unmute" : "Mute"}
+          onClick={() => {
+            setMuted((current) => {
+              if (!current) window.speechSynthesis?.cancel();
+              return !current;
+            });
+          }}
+        >
+          {muted ? (
+            <VolumeX size={15} aria-hidden="true" />
+          ) : (
+            <Volume2 size={15} aria-hidden="true" />
+          )}
+        </button>
+        <button
           className={`ctrl-btn icon-btn ${minimized ? "is-active" : ""}`}
           type="button"
           aria-label={minimized ? "Restore Vulcan orb" : "Minimize Vulcan orb"}
@@ -370,34 +422,6 @@ function VulcanConsole() {
           }}
         >
           <Power size={15} aria-hidden="true" />
-        </button>
-      </nav>
-      <nav className="auxiliary-controls" aria-label="Screen and audio controls">
-        <button
-          className="ctrl-btn auxiliary-btn"
-          type="button"
-          onClick={() => void captureScreen()}
-        >
-          <Eye size={14} aria-hidden="true" />
-          Screen vision
-        </button>
-        <button
-          className={`ctrl-btn auxiliary-btn ${muted ? "is-active" : ""}`}
-          type="button"
-          aria-label={muted ? "Unmute Vulcan" : "Mute Vulcan"}
-          onClick={() => {
-            setMuted((current) => {
-              if (!current) window.speechSynthesis?.cancel();
-              return !current;
-            });
-          }}
-        >
-          {muted ? (
-            <VolumeX size={14} aria-hidden="true" />
-          ) : (
-            <Volume2 size={14} aria-hidden="true" />
-          )}
-          {muted ? "Unmute" : "Mute"}
         </button>
       </nav>
       <div className="screen-frame" aria-hidden="true">
